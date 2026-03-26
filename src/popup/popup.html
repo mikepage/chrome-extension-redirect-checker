@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="url-bar">
+      <input id="urlInput" type="text" placeholder="Enter URL…" spellcheck="false" />
+      <button id="checkBtn" class="check-btn" title="Check redirects">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M11.534 7h3.932a.25.25 0 01.192.41l-1.966 2.36a.25.25 0 01-.384 0l-1.966-2.36A.25.25 0 0111.534 7zm-11 2H4.466a.25.25 0 00.192-.41L2.692 6.23a.25.25 0 00-.384 0L.342 8.59A.25.25 0 00.534 9z"/>
+          <path fill-rule="evenodd" d="M8 3a5 5 0 00-4.546 2.914.5.5 0 01-.908-.418A6 6 0 0114 8a.5.5 0 01-1 0 5 5 0 00-5-5zm4.546 7.086A5 5 0 013 8a.5.5 0 010-1 6 6 0 0011.454 2.086.5.5 0 11-.908.418z"/>
+        </svg>
+      </button>
+    </div>
+    <div id="chain" class="chain"></div>
+    <div id="empty" class="empty hidden">No redirects — URL resolved directly.</div>
+    <template id="hop-template">
+      <div class="hop">
+        <div class="hop-header">
+          <span class="hop-status"></span>
+          <span class="hop-type"></span>
+        </div>
+        <div class="hop-url"></div>
+      </div>
+    </template>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
