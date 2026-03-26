@@ -8,8 +8,8 @@
     "service_worker": "src/service-worker.js",
     "type": "module"
   },
-  "permissions": ["activeTab"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": ["activeTab", "webRequest"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_popup": "src/popup/popup.html",
     "default_icon": {

@@ -4,44 +4,88 @@ const chainContainer = document.getElementById('chain');
 const emptyMsg = document.getElementById('empty');
 const hopTemplate = document.getElementById('hop-template');
 
-// Load current tab URL on open
+let activeTabId = null;
+
+// Load current tab domain and auto-check on open
 chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   if (tab?.url && /^https?:\/\//.test(tab.url)) {
-    urlInput.value = tab.url;
-    checkRedirects(tab.url);
+    const domain = new URL(tab.url).hostname;
+    urlInput.value = domain;
+    activeTabId = tab.id;
+
+    // Auto-navigate to bare http domain to catch full redirect chain
+    checkBtn.disabled = true;
+    chainContainer.innerHTML = '<div class="loading">Following redirects...</div>';
+    chrome.runtime.sendMessage({ action: 'startCheck', tabId: tab.id, url: 'http://' + domain });
+  }
+});
+
+// Listen for results from service worker
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.action === 'redirectResults') {
+    renderChain(message.chain);
   }
 });
 
 checkBtn.addEventListener('click', () => {
-  const url = normalizeUrl(urlInput.value.trim());
-  if (url) checkRedirects(url);
+  const input = urlInput.value.trim();
+  if (input) startCheck(input);
 });
 
 urlInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
-    const url = normalizeUrl(urlInput.value.trim());
-    if (url) checkRedirects(url);
+    const input = urlInput.value.trim();
+    if (input) startCheck(input);
   }
 });
 
-function normalizeUrl(input) {
-  if (!input) return null;
-  if (!/^https?:\/\//i.test(input)) input = 'http://' + input;
-  try { return new URL(input).href; } catch { return null; }
-}
+async function startCheck(input) {
+  let domain;
+  try {
+    if (/^https?:\/\//i.test(input)) {
+      domain = new URL(input).hostname;
+    } else {
+      domain = new URL('http://' + input).hostname;
+    }
+  } catch { return; }
 
-async function checkRedirects(url) {
+  const url = 'http://' + domain;
+  urlInput.value = domain;
+
+  // Request permissions for all protocol/www variants of this domain
+  const origins = [`http://${domain}/*`, `https://${domain}/*`];
+  if (!domain.startsWith('www.')) {
+    origins.push(`http://www.${domain}/*`, `https://www.${domain}/*`);
+  } else {
+    const bare = domain.replace(/^www\./, '');
+    origins.push(`http://${bare}/*`, `https://${bare}/*`);
+  }
+
+  const granted = await chrome.permissions.request({ origins });
+  if (!granted) {
+    chainContainer.innerHTML = '<div class="hop"><div class="hop-header"><span class="hop-status error">denied</span></div><div class="hop-url">Permission denied - click Check Redirects again to allow.</div></div>';
+    return;
+  }
+
+  if (!activeTabId) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    activeTabId = tab.id;
+  }
+
   checkBtn.disabled = true;
   chainContainer.innerHTML = '';
   emptyMsg.classList.add('hidden');
 
   const loading = document.createElement('div');
   loading.className = 'loading';
-  loading.textContent = 'Following redirects…';
+  loading.textContent = 'Following redirects...';
   chainContainer.appendChild(loading);
 
-  const chain = await chrome.runtime.sendMessage({ action: 'checkRedirects', url });
+  // Tell service worker to navigate the tab and capture redirects
+  chrome.runtime.sendMessage({ action: 'startCheck', tabId: activeTabId, url });
+}
 
+function renderChain(chain) {
   chainContainer.innerHTML = '';
   checkBtn.disabled = false;
 
@@ -59,7 +103,7 @@ async function checkRedirects(url) {
     if (i > 0) {
       const arrow = document.createElement('div');
       arrow.className = 'arrow';
-      arrow.textContent = '↓';
+      arrow.textContent = '\u2193';
       chainContainer.appendChild(arrow);
     }
 

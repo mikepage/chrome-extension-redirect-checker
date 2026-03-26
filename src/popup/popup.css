@@ -31,8 +31,8 @@ body {
 }
 
 .check-btn {
-  width: 34px;
   height: 34px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,8 +40,11 @@ body {
   color: #fff;
   border: none;
   border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .check-btn:hover {
