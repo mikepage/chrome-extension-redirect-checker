@@ -4,7 +4,7 @@ A lightweight Chrome extension that follows and displays redirect chains for any
 
 ## Why
 
-Browser DevTools can show redirects in the Network tab, but you need to open DevTools first, navigate to the URL, then filter through all the requests. This extension does it in one click — open the popup, and the redirect chain for the current page is already there.
+Browser DevTools can show redirects in the Network tab, but you need to open DevTools first, navigate to the URL, then filter through all the requests. This extension makes it faster — open the popup, click **Check Redirects**, and the full chain is right there.
 
 ## Features
 
@@ -26,11 +26,11 @@ Browser DevTools can show redirects in the Network tab, but you need to open Dev
 
 | Hop type | Meaning |
 |---|---|
-| http→https | Protocol upgrade |
-| www | www/non-www hostname change |
+| http>https | Protocol upgrade |
+| www | www/non-www or subdomain change within the same registrable domain |
 | path | URL path changed (e.g. `/` → `/nl`) |
 | query | Query string changed |
-| external | Redirect leaves the original domain (chain stops) |
+| external | Redirect leaves the original domain (may require additional permissions to follow) |
 
 ## Install from source
 
@@ -47,6 +47,9 @@ images/
 src/
   service-worker.js          Service worker (webRequest redirect capture)
   popup/popup.html|css|js    Popup UI
+build.sh                     Build script (zip for distribution)
+CHANGELOG.md
+PRIVACY.md
 ```
 
 ## Privacy

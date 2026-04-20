@@ -1,6 +1,6 @@
 # Privacy Policy — Redirect Checker
 
-**Last updated:** 2026-03-27
+**Last updated:** 2026-04-20
 
 ## Overview
 
@@ -12,7 +12,7 @@ This extension collects **no personal data**. It does not track browsing activit
 
 ## Local storage
 
-This extension does not use local storage. No data is persisted between sessions.
+This extension does not use local storage, cookies, or any other persistence mechanism. No data is saved between sessions. Redirect chain results exist only in memory while the popup is open and are discarded when it closes.
 
 ## Permissions
 
@@ -24,7 +24,7 @@ This extension does not use local storage. No data is persisted between sessions
 
 ## Network requests
 
-This extension navigates the active tab to the domain you check and observes the redirect chain via the webRequest API. No additional network requests are made beyond the normal browser navigation. No data is logged, cached, or transmitted to any third party.
+When you click **Check Redirects**, the extension navigates the active tab to the domain you entered and observes the redirect chain via the webRequest API. Navigation only happens after you explicitly initiate a check. No additional network requests are made beyond the normal browser navigation. No data is logged, cached, or transmitted to any third party.
 
 ## Third parties
 
