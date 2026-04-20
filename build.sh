@@ -2,7 +2,11 @@
 set -e
 
 NAME="redirect-checker"
-VERSION=$(grep '"version"' manifest.json | head -1 | sed 's/[^0-9.]//g')
+if command -v jq >/dev/null 2>&1; then
+  VERSION=$(jq -r '.version' manifest.json)
+else
+  VERSION=$(grep '"version"' manifest.json | head -1 | sed 's/[^0-9.]//g')
+fi
 OUT="$NAME-$VERSION.zip"
 
 rm -f "$NAME"-*.zip

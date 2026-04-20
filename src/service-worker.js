@@ -1,13 +1,32 @@
 const pendingChecks = new Map();
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'startCheck') {
     startCheck(message.tabId, message.url);
+    sendResponse({ ok: true });
+  } else if (message.action === 'getPartialResults') {
+    const check = pendingChecks.get(message.tabId);
+    sendResponse({ chain: check ? check.chain : [] });
+    pendingChecks.delete(message.tabId);
   }
+  return true;
 });
 
-function baseDomain(url) {
-  return new URL(url).hostname.replace(/^www\./, '');
+// Clean up when tabs are closed (I1)
+chrome.tabs.onRemoved.addListener((tabId) => {
+  pendingChecks.delete(tabId);
+});
+
+function registrableDomain(url) {
+  const parts = new URL(url).hostname.split('.');
+  if (parts.length >= 3) {
+    const sld = parts[parts.length - 2];
+    const tld = parts[parts.length - 1];
+    if (['co', 'com', 'net', 'org', 'gov', 'edu', 'ac'].includes(sld) && tld.length === 2) {
+      return parts.slice(-3).join('.');
+    }
+  }
+  return parts.slice(-2).join('.');
 }
 
 function classifyHop(from, to) {
@@ -16,7 +35,7 @@ function classifyHop(from, to) {
   const tags = [];
   if (a.protocol === 'http:' && b.protocol === 'https:') tags.push('http>https');
   if (a.hostname !== b.hostname) {
-    if (baseDomain(from) === baseDomain(to)) tags.push('www');
+    if (registrableDomain(from) === registrableDomain(to)) tags.push('www');
     else tags.push('external');
   }
   if (a.pathname !== b.pathname) tags.push('path');
@@ -27,7 +46,7 @@ function classifyHop(from, to) {
 function startCheck(tabId, startUrl) {
   pendingChecks.set(tabId, {
     chain: [],
-    originDomain: baseDomain(startUrl),
+    originDomain: registrableDomain(startUrl),
   });
   chrome.tabs.update(tabId, { url: startUrl });
 }
@@ -61,6 +80,7 @@ chrome.webRequest.onCompleted.addListener(
 
     chrome.runtime.sendMessage({
       action: 'redirectResults',
+      tabId: details.tabId,
       chain: check.chain,
     }).catch(() => {});
     pendingChecks.delete(details.tabId);
@@ -82,6 +102,7 @@ chrome.webRequest.onErrorOccurred.addListener(
 
     chrome.runtime.sendMessage({
       action: 'redirectResults',
+      tabId: details.tabId,
       chain: check.chain,
     }).catch(() => {});
     pendingChecks.delete(details.tabId);

@@ -135,6 +135,19 @@ body {
   display: none !important;
 }
 
+.hop.final {
+  border-left: 3px solid #28a745;
+}
+
+.chain-note {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
 .loading {
   margin-top: 10px;
   text-align: center;

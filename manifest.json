@@ -1,12 +1,11 @@
 {
   "name": "Redirect Checker",
   "description": "Follow and inspect redirect chains for any URL",
-  "version": "1.0",
+  "version": "1.1",
   "manifest_version": 3,
   "author": "mikepagenl",
   "background": {
-    "service_worker": "src/service-worker.js",
-    "type": "module"
+    "service_worker": "src/service-worker.js"
   },
   "permissions": ["activeTab", "webRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],

@@ -5,24 +5,20 @@ const emptyMsg = document.getElementById('empty');
 const hopTemplate = document.getElementById('hop-template');
 
 let activeTabId = null;
+let checkTimeout = null;
 
-// Load current tab domain and auto-check on open
+// Populate input with current tab's domain (no auto-navigation)
 chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   if (tab?.url && /^https?:\/\//.test(tab.url)) {
-    const domain = new URL(tab.url).hostname;
-    urlInput.value = domain;
+    urlInput.value = new URL(tab.url).hostname;
     activeTabId = tab.id;
-
-    // Auto-navigate to bare http domain to catch full redirect chain
-    checkBtn.disabled = true;
-    chainContainer.innerHTML = '<div class="loading">Following redirects...</div>';
-    chrome.runtime.sendMessage({ action: 'startCheck', tabId: tab.id, url: 'http://' + domain });
   }
 });
 
-// Listen for results from service worker
+// Listen for results from service worker, filtered by tabId
 chrome.runtime.onMessage.addListener((message) => {
-  if (message.action === 'redirectResults') {
+  if (message.action === 'redirectResults' && message.tabId === activeTabId) {
+    clearTimeout(checkTimeout);
     renderChain(message.chain);
   }
 });
@@ -63,7 +59,7 @@ async function startCheck(input) {
 
   const granted = await chrome.permissions.request({ origins });
   if (!granted) {
-    chainContainer.innerHTML = '<div class="hop"><div class="hop-header"><span class="hop-status error">denied</span></div><div class="hop-url">Permission denied - click Check Redirects again to allow.</div></div>';
+    showError('Permission denied \u2014 click Check Redirects again to allow.');
     return;
   }
 
@@ -73,20 +69,59 @@ async function startCheck(input) {
   }
 
   checkBtn.disabled = true;
-  chainContainer.innerHTML = '';
+  chainContainer.replaceChildren();
   emptyMsg.classList.add('hidden');
 
   const loading = document.createElement('div');
   loading.className = 'loading';
-  loading.textContent = 'Following redirects...';
+  loading.textContent = 'Following redirects\u2026';
   chainContainer.appendChild(loading);
 
   // Tell service worker to navigate the tab and capture redirects
-  chrome.runtime.sendMessage({ action: 'startCheck', tabId: activeTabId, url });
+  chrome.runtime.sendMessage({ action: 'startCheck', tabId: activeTabId, url }).catch(() => {
+    showError('Failed to reach service worker. Please try again.');
+  });
+
+  // Timeout: fetch partial results after 15 seconds
+  clearTimeout(checkTimeout);
+  checkTimeout = setTimeout(async () => {
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'getPartialResults',
+        tabId: activeTabId,
+      });
+      if (response?.chain?.length) {
+        renderChain(response.chain, true);
+      } else {
+        showError('Request timed out \u2014 no redirect data captured.');
+      }
+    } catch {
+      showError('Request timed out.');
+    }
+  }, 15000);
 }
 
-function renderChain(chain) {
-  chainContainer.innerHTML = '';
+function showError(text) {
+  checkBtn.disabled = false;
+  chainContainer.replaceChildren();
+  const hop = document.createElement('div');
+  hop.className = 'hop';
+  const header = document.createElement('div');
+  header.className = 'hop-header';
+  const status = document.createElement('span');
+  status.className = 'hop-status error';
+  status.textContent = 'error';
+  header.appendChild(status);
+  hop.appendChild(header);
+  const urlEl = document.createElement('div');
+  urlEl.className = 'hop-url';
+  urlEl.textContent = text;
+  hop.appendChild(urlEl);
+  chainContainer.appendChild(hop);
+}
+
+function renderChain(chain, timedOut = false) {
+  chainContainer.replaceChildren();
   checkBtn.disabled = false;
 
   if (!chain || chain.length === 0) {
@@ -94,7 +129,7 @@ function renderChain(chain) {
     return;
   }
 
-  if (chain.length === 1 && chain[0].status >= 200 && chain[0].status < 300) {
+  if (chain.length === 1 && typeof chain[0].status === 'number' && chain[0].status >= 200 && chain[0].status < 300) {
     emptyMsg.classList.remove('hidden');
     return;
   }
@@ -112,6 +147,9 @@ function renderChain(chain) {
     const typeEl = el.querySelector('.hop-type');
     const urlEl = el.querySelector('.hop-url');
 
+    const isLast = i === chain.length - 1;
+    if (isLast && !timedOut) el.classList.add('final');
+
     const status = hop.status;
     statusEl.textContent = typeof status === 'number' ? status : status;
 
@@ -124,8 +162,18 @@ function renderChain(chain) {
     }
 
     typeEl.textContent = hop.type || '';
+    if (isLast && !timedOut && !hop.type) {
+      typeEl.textContent = 'final destination';
+    }
     urlEl.textContent = hop.url;
 
     chainContainer.appendChild(el);
   });
+
+  if (timedOut) {
+    const note = document.createElement('div');
+    note.className = 'chain-note';
+    note.textContent = 'Timed out \u2014 chain may be incomplete (cross-domain redirects require additional permissions).';
+    chainContainer.appendChild(note);
+  }
 }

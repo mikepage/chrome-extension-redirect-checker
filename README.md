@@ -8,19 +8,21 @@ Browser DevTools can show redirects in the Network tab, but you need to open Dev
 
 ## Features
 
-- **Auto-check** — navigates the current domain from bare http:// and captures the full redirect chain on open
+- **One-click check** — pre-fills the current domain, click **Check Redirects** to capture the full chain from bare `http://`
 - **URL input** — type or paste any URL to check its redirect chain
-- **Redirect classification** — labels each hop: http→https, www, path, query, or external
-- **Same-domain enforcement** — follows redirects within the same domain, flags and stops at external domains
+- **Redirect classification** — labels each hop: http>https, www, path, query, or external
 - **Status codes** — color-coded status badges (green for 2xx, yellow for 3xx, red for errors)
+- **Final destination** — the last hop is visually highlighted so you can spot it at a glance
+- **Timeout recovery** — if the chain stalls (e.g. cross-domain redirect without permissions), partial results are shown after 15 seconds
 - **No permissions abuse** — uses only `activeTab`, requests host access per-origin on demand, no storage, no background data collection
 
 ## Usage
 
 1. Click the extension icon in the toolbar
-2. The tab navigates to `http://current-domain` automatically and the redirect chain is captured
-3. View each redirect hop with status codes and type labels
-4. Type a different domain and click **Check Redirects** to test another site
+2. The current domain is pre-filled in the input
+3. Click **Check Redirects** — the tab navigates to `http://domain` and the redirect chain is captured
+4. View each redirect hop with status codes and type labels
+5. Type a different domain and click **Check Redirects** to test another site
 
 | Hop type | Meaning |
 |---|---|
