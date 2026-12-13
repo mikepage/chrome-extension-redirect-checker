@@ -36,17 +36,13 @@ urlInput.addEventListener('keydown', (e) => {
 });
 
 async function startCheck(input) {
-  let domain;
+  // A bare domain starts at http:// to show the full chain; a typed URL is checked as given.
+  let url;
   try {
-    if (/^https?:\/\//i.test(input)) {
-      domain = new URL(input).hostname;
-    } else {
-      domain = new URL('http://' + input).hostname;
-    }
+    url = new URL(/^https?:\/\//i.test(input) ? input : 'http://' + input);
   } catch { return; }
-
-  const url = 'http://' + domain;
-  urlInput.value = domain;
+  const domain = url.hostname;
+  urlInput.value = /^https?:\/\//i.test(input) || url.pathname !== '/' || url.search ? url.href : domain;
 
   // Request permissions for all protocol/www variants of this domain
   const origins = [`http://${domain}/*`, `https://${domain}/*`];
@@ -78,7 +74,7 @@ async function startCheck(input) {
   chainContainer.appendChild(loading);
 
   // Tell service worker to navigate the tab and capture redirects
-  chrome.runtime.sendMessage({ action: 'startCheck', tabId: activeTabId, url }).catch(() => {
+  chrome.runtime.sendMessage({ action: 'startCheck', tabId: activeTabId, url: url.href }).catch(() => {
     showError('Failed to reach service worker. Please try again.');
   });
 
@@ -148,12 +144,17 @@ function renderChain(chain, timedOut = false) {
     const urlEl = el.querySelector('.hop-url');
 
     const isLast = i === chain.length - 1;
-    if (isLast && !timedOut) el.classList.add('final');
+    if (isLast && !timedOut) {
+      el.classList.add('final');
+      if (!(typeof hop.status === 'number' && hop.status >= 200 && hop.status < 300)) el.classList.add('final-error');
+    }
 
     const status = hop.status;
-    statusEl.textContent = typeof status === 'number' ? status : status;
+    statusEl.textContent = status;
 
-    if (typeof status === 'number' && status >= 300 && status < 400) {
+    if (hop.internal) {
+      statusEl.classList.add('internal');
+    } else if (typeof status === 'number' && status >= 300 && status < 400) {
       statusEl.classList.add('redirect');
     } else if (typeof status === 'number' && status >= 200 && status < 300) {
       statusEl.classList.add('ok');

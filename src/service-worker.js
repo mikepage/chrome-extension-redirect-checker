@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ chain: check ? check.chain : [] });
     pendingChecks.delete(message.tabId);
   }
-  return true;
+  return false;
 });
 
 // Clean up when tabs are closed (I1)
@@ -57,10 +57,14 @@ chrome.webRequest.onBeforeRedirect.addListener(
     const check = pendingChecks.get(details.tabId);
     if (!check) return;
 
+    // Chrome itself upgrades http to https (HSTS, HTTPS-Upgrades) and reports it as a
+    // "307 Internal Redirect"; the server never sent that response.
+    const internal = /internal redirect/i.test(details.statusLine || '');
     check.chain.push({
       url: details.url,
       status: details.statusCode,
-      type: classifyHop(details.url, details.redirectUrl),
+      type: internal ? 'upgraded by Chrome, not the server' : classifyHop(details.url, details.redirectUrl),
+      internal,
     });
   },
   { urls: ['http://*/*', 'https://*/*'] }

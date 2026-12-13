@@ -102,6 +102,12 @@ body {
   color: #721c24;
 }
 
+.hop-status.internal {
+  background: #e8eaed;
+  color: #5f6368;
+  text-decoration: line-through;
+}
+
 .hop-type {
   font-size: 11px;
   color: #888;
@@ -137,6 +143,10 @@ body {
 
 .hop.final {
   border-left: 3px solid #28a745;
+}
+
+.hop.final.final-error {
+  border-left-color: #dc3545;
 }
 
 .chain-note {

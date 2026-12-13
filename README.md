@@ -9,10 +9,11 @@ Browser DevTools can show redirects in the Network tab, but you need to open Dev
 ## Features
 
 - **One-click check** — pre-fills the current domain, click **Check Redirects** to capture the full chain from bare `http://`
-- **URL input** — type or paste any URL to check its redirect chain
+- **URL input** — type or paste any URL to check its redirect chain; path and query are kept
 - **Redirect classification** — labels each hop: http>https, www, path, query, or external
 - **Status codes** — color-coded status badges (green for 2xx, yellow for 3xx, red for errors)
-- **Final destination** — the last hop is visually highlighted so you can spot it at a glance
+- **Final destination** — the last hop is highlighted, green when it loads and red when it ends in an error
+- **Browser upgrades** — when Chrome itself switches `http://` to `https://` (HSTS, HTTPS-Upgrades), that hop is labelled so it isn't mistaken for a server redirect
 - **Timeout recovery** — if the chain stalls (e.g. cross-domain redirect without permissions), partial results are shown after 15 seconds
 - **No permissions abuse** — uses only `activeTab`, requests host access per-origin on demand, no storage, no background data collection
 
@@ -20,7 +21,7 @@ Browser DevTools can show redirects in the Network tab, but you need to open Dev
 
 1. Click the extension icon in the toolbar
 2. The current domain is pre-filled in the input
-3. Click **Check Redirects** — the tab navigates to `http://domain` and the redirect chain is captured
+3. Click **Check Redirects** — the tab navigates to `http://domain` (or the full URL you typed) and the redirect chain is captured
 4. View each redirect hop with status codes and type labels
 5. Type a different domain and click **Check Redirects** to test another site
 
@@ -48,6 +49,7 @@ src/
   service-worker.js          Service worker (webRequest redirect capture)
   popup/popup.html|css|js    Popup UI
 build.sh                     Build script (zip for distribution)
+store/                       Chrome Web Store screenshots, promo tile and listing texts
 CHANGELOG.md
 PRIVACY.md
 ```
